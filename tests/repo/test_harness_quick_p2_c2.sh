@@ -58,11 +58,10 @@ lib_n=$(grep -nxF "cargo test -p netray-ip --lib" "$HQ_CARGO_LOG" | head -n 1 | 
 
 # ---- ADLC-RAN: tracked and untracked integration test files of the selected packages -------
 reset_case
-mkdir -p crates/dns/src crates/dns/tests/it crates/email/tests/it
+mkdir -p crates/dns/src crates/dns/tests/it
 echo "// x" >> crates/dns/src/lib.rs
 echo "// n" > crates/dns/tests/it/new_case.rs
 echo "// m" > crates/dns/tests/it/main.rs
-echo "// e" > crates/email/tests/it/other_case.rs
 run_hq "$base"
 expect_rc C2 0
 expect_out C2 "ADLC-RAN crates/dns/tests/it/new_case.rs"

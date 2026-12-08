@@ -22,7 +22,7 @@ for p in crates/web/islands/src/app.ts crates/web/islands/package.json; do
         has_line "just $r" "$HQ_JUST_LOG" || fail C3 "$p: just $r did not run; just calls: $(tr '\n' ';' < "$HQ_JUST_LOG")"
     done
     for pkg in netray-web netray; do
-        has_line "cargo clippy -p $pkg --all-features -- -D warnings" "$HQ_CARGO_LOG" \
+        grep "^cargo clippy " "$HQ_CARGO_LOG" | grep -q -- " -p $pkg .*--all-features -- -D warnings$" \
             || fail C3 "$p: no clippy for $pkg; cargo calls: $(tr '\n' ';' < "$HQ_CARGO_LOG")"
     done
     expect_no_out C3 "unknown path"

@@ -48,4 +48,14 @@ for d in dns common store; do
     [ "$got" = "$want" ] || fail "$id" "cargo test -p set '$(echo $got)', expected '$(echo $want)'"
 done
 
+# A crates/<dir>/ with no package beside a real crate edit: the unknown path wins (R6), the
+# closure is never computed, so the stray directory never turns into "could not check".
+reset_case
+mkdir -p crates/gone/src && echo "// x" > crates/gone/src/lib.rs
+echo "// x" >> crates/dns/src/lib.rs
+run_hq "$base"
+[ "$RC" -eq 0 ] || fail C1-gone "exit $RC, expected 0; output: $OUT"
+expect_out C1-gone "harness-quick: adlc-verify selected: unknown path crates/gone/src/lib.rs"
+[ ! -s "$HQ_CARGO_LOG" ] || fail C1-gone "cargo ran: $(cat "$HQ_CARGO_LOG")"
+
 hq_finish "harness-quick phase 2 C1 (crate closure)"
