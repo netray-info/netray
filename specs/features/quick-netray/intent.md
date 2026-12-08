@@ -29,7 +29,8 @@ runs only the doc checks, and a deliberately broken test in the delta is refused
 - Frontend selection
     a change under the islands package runs the frontend tests and the dist check.
 - Doc-only deltas
-    Markdown, specs and block records run only the doc checks (`tests/repo` scripts), no cargo.
+    Markdown, specs and block records run the doc checks (`tests/repo` scripts) plus the Rust
+    tests whose source names the changed path or its parent directory (a reader scan).
 - Global inputs run everything
     justfile, Cargo.toml/Cargo.lock, package locks, toolchain pin, CI workflows, adlc.toml/harness.toml,
     shared fixtures and config the tests read: the full contract's targets.
@@ -45,21 +46,22 @@ runs only the doc checks, and a deliberately broken test in the delta is refused
 - No new test or lint tooling
     no markdown linter, no test parallelizer; the recipe selects existing checks.
 - No per-test-file selection
-    selection stops at crate granularity (plus netray-ip's explicit test list), not single test files.
+    code changes select at crate granularity (plus netray-ip's explicit test list); only the
+    Markdown reader scan picks single test targets.
 - No design-check or acceptance runs
     `design-check` and Playwright stay manual, as today.
 
 ## Decisions taken
 
-- Recipe name `harness-quick` with one positional base argument: harness looks it up by name (harness help verify) (agent, to confirm)
-- Cargo.toml and Cargo.lock count as global inputs, since harness's own list names only Go lockfiles (agent, to confirm)
-- Implementation as a script under `tests/repo/lib/` or `scripts/` called from the justfile, modelled on site-radiant's `scripts/harness-quick.sh` and adlc's closure logic (agent, to confirm)
+- A Markdown change runs all `tests/repo` scripts plus the Rust tests whose source names the changed path or its parent directory (reader scan) (operator, 2026-12-08)
+- Narrowed clippy runs per package (`-p <closure> --all-features`); the full gate still runs in CI (operator, 2026-12-08)
+- Recipe name `harness-quick` with one positional base argument: harness looks it up by name (harness help verify) (operator, 2026-12-08)
+- Cargo.toml and Cargo.lock count as global inputs, since harness's own list names only Go lockfiles (operator, 2026-12-08)
+- Implementation as `scripts/harness-quick.sh` called from the justfile (every edit to it is a harness global input), modelled on site-radiant's `scripts/harness-quick.sh` and adlc's closure logic (operator, 2026-12-08)
 
 ## Open questions
 
-- Script location: `scripts/harness-quick.sh` makes every edit to it a harness global input (scripts/ is in harness's list), which is the safe default. Recommendation: `scripts/harness-quick.sh`.
-- Doc-only deltas run all `tests/repo` scripts or only those that grep the changed path. Recommendation: all `tests/repo` scripts (cheap, seconds), no per-path mapping.
-- Clippy on a narrowed run: `-p <crates>` for the selected closure with `--all-features`, accepting that feature unification may differ from the workspace run. Recommendation: per-package clippy, the full gate still runs in CI.
+none
 
 ## Affected users and systems
 
