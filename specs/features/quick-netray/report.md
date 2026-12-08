@@ -58,3 +58,66 @@ exit=2
 ```
 
 Routing paths (global, unknown, doc, refused, pass) are verified by `tests/repo/test_harness_quick.sh` against stubs; a real global-input run would be the full contract.
+
+## Phase 2 — Crate closure and frontend selection
+
+### Criteria
+
+| id | criterion | status | test file |
+|---|---|---|---|
+| C1 | R8: a non-Markdown path under crates/<dir>/ (outside crates/web/islands/) selects just test-repo and the package at crates/<dir> plus its transitive workspace dependants (normal, dev, build), from cargo metadata --no-deps by manifest_path | green | tests/repo/test_harness_quick_p2_c1.sh |
+| C2 | R9: selected packages run fmt --all --check, clippy -p each --all-features -D warnings, one cargo test over all but netray-ip (skipped when empty), netray-ip as --lib plus the --features testing line; stop at first failure; after green tests one ADLC-RAN line per tests/it .rs except main.rs of each selected package | green | tests/repo/test_harness_quick_p2_c2.sh |
+| C3 | R10: a path under crates/web/islands/ selects test-repo, check-frontend-dist, test-frontend and the netray-web package set; a missing islands dist is refused as check-frontend-dist, never exit 2 | green | tests/repo/test_harness_quick_p2_c3.sh |
+| C4 | S: crates/dns/src/lib.rs edited: test-repo, fmt, clippy -p netray-dns -p netray-web -p netray --all-features, one cargo test over exactly those three, no adlc-verify | green | tests/repo/test_harness_quick_p2_c4.sh |
+| C5 | S: crates/store/src/lib.rs edited: selected packages exactly netray-store, netray-web, netray; netray-dns not tested | green | tests/repo/test_harness_quick_p2_c5.sh |
+| C6 | S: crates/model/src/lib.rs edited: netray-ip runs as cargo test -p netray-ip --lib plus the --features testing line; main cargo test excludes netray-ip | green | tests/repo/test_harness_quick_p2_c6.sh |
+| C7 | S: crates/dns/src/lib.rs edited: netray-ip not tested | green | tests/repo/test_harness_quick_p2_c7.sh |
+| C8 | S: only crates/dns/README.md edited: no crate selected; only test-repo (and reader scan) run | green | tests/repo/test_harness_quick_p2_c8.sh |
+| C9 | S: clippy stub exits 1 on a dns change: first line harness-quick: refused: clippy, no cargo test, exit 1 | green | tests/repo/test_harness_quick_p2_c9.sh |
+| C10 | S: green dns change: one ADLC-RAN line per non-main.rs file under crates/dns/tests/it/ and crates/web/tests/it/, none for crates/email/tests/it/ | green | tests/repo/test_harness_quick_p2_c10.sh |
+| C11 | S: crates/web/islands/src/x.ts edited: test-repo, check-frontend-dist, test-frontend and a cargo test over netray-web and netray run; no adlc-verify | green | tests/repo/test_harness_quick_p2_c11.sh |
+
+### Runs
+
+| group | coder runs | green by | tokens | seconds |
+|---|---|---|---|---|
+| G1 | 3 + 2 | opus | 88184 | 614 |
+
+Between the two coders the orchestrator corrected two tests (`d8dc2e00`): C2 created an untracked `crates/email/tests/it` file that is itself a delta path, C3 expected one clippy line per package against R9's one combined line; C1 gained the case of an unknown `crates/<dir>` beside a crate edit.
+
+### Reader
+
+`specs/features/quick-netray/reader.p2.md`: 0 BLOCKER, 1 AMENDMENT, 0 DEFERRED, 0 NIT.
+
+- AMENDMENT (phase 2, applied): requirement 14 now names `python3` beside git, bash, just and cargo; the script reads `cargo metadata` with `python3 -I`.
+
+### Behavioural verification
+
+The real script in a throwaway clone, `just` and `cargo` as echo stubs (`cargo metadata` real), `ADLC-RAN` lines filtered:
+
+```
+$ just harness-quick <base>   # delta: crates/dns/src/lib.rs
+harness-quick: test-repo selected: crates/dns/src/lib.rs
+harness-quick: fmt selected: packages netray-dns, netray-web, netray
+harness-quick: clippy selected: packages netray-dns, netray-web, netray
+harness-quick: test selected: packages netray-dns, netray-web, netray
+[just test-repo]
+[cargo fmt --all -- --check]
+[cargo clippy -p netray-dns -p netray-web -p netray --all-features -- -D warnings]
+[cargo test -p netray-dns -p netray-web -p netray]
+exit=0
+$ just harness-quick <base>   # delta: crates/web/islands/src/x.ts
+harness-quick: test-repo selected: crates/web/islands/src/x.ts
+harness-quick: check-frontend-dist selected: crates/web/islands/src/x.ts
+harness-quick: test-frontend selected: crates/web/islands/src/x.ts
+harness-quick: fmt selected: packages netray-web, netray
+harness-quick: clippy selected: packages netray-web, netray
+harness-quick: test selected: packages netray-web, netray
+[just test-repo]
+[just check-frontend-dist]
+[just test-frontend]
+[cargo fmt --all -- --check]
+[cargo clippy -p netray-web -p netray --all-features -- -D warnings]
+[cargo test -p netray-web -p netray]
+exit=0
+```
