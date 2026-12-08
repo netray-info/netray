@@ -31,7 +31,7 @@ check_case() { # check_case <id> <doc> <want: module name or "" for the whole ta
     local lines n
     lines=$(it_lines)
     if [ -n "$3" ]; then
-        n=$(printf '%s\n' "$lines" | grep -cE -- "--test it $3::( |$)")
+        n=$(printf '%s\n' "$lines" | grep -cE -- "--test it( --features [^ ]+)? $3::( |$)")
         [ "$n" = 1 ] || fail "$1" "expected one '--test it $3::' line for netray-http, log: $(cat "$HQ_CARGO_LOG")"
     else
         [ "$(printf '%s\n' "$lines" | grep -c .)" = 1 ] && ! printf '%s\n' "$lines" | grep -q '::' \
