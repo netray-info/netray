@@ -88,6 +88,17 @@ route() {
         *.md | specs/* | .adlc/* | docs/*)
             add_reason reason_test_repo "$p"
             doc_paths+=("$p")
+            case "$p" in
+                crates/web/islands/*) ;;
+                crates/*/*/*.md)
+                    local d=${p#crates/}
+                    d=crates/${d%%/*}
+                    if [ -f "$d/Cargo.toml" ]; then
+                        crate_paths+=("$p")
+                        start_dirs+=("$d")
+                    fi
+                    ;;
+            esac
             return
             ;;
     esac
