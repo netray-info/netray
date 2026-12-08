@@ -74,6 +74,11 @@ test-ifconfig-data:
 test-frontend:
     npm test --workspaces --if-present
 
+# Narrowed contract for harness verify --quick: the checks the delta from <base> can affect (exit 0/1/2).
+[positional-arguments]
+harness-quick *args:
+    @bash scripts/harness-quick.sh "$@"
+
 # --- build and ship ----------------------------------------------------------
 
 # The islands bundle first (netray-web embeds it), then the release binary.

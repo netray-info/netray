@@ -1,0 +1,47 @@
+## Phase 2 — Crate closure and frontend selection
+
+## Groups
+G1: C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11 (one production file, `scripts/harness-quick.sh`, carries every criterion; the test support file comes first because all eleven tests source it)
+
+## Plan
+### G1
+1. `tests/repo/lib/harness_quick.sh` — create — the test support file that `tests/repo/test_harness_quick_p2_c1.sh` … `_c11.sh` source. Factor it out of the Phase 1 test, but leave that test alone: it is protected, and two copies are within the rule of three. Sourced, not run: no shebang requirement, no `set` of its own (the tests set `-uo pipefail`), and it defines functions and variables only. Bash 3.2 safe. Functions:
+   a. `hq_setup` — `root=$PWD` (the test cds to the repo root before sourcing); `REAL_JUST=$(command -v just)`, `REAL_CARGO=$(command -v cargo)`; `tmp=$(mktemp -d)` with `trap 'rm -rf "$tmp"' EXIT`; `failed=()`; the four `GIT_CONFIG_COUNT` identity/signing-off exports; the stubs in `stubs=$tmp/stubs`. The `just` stub matches Phase 1: log `just $*`, print `stub-output just $*`, exit `STUB_RC_<$1 with - as _>`, which gives `STUB_RC_check_frontend_dist` and `STUB_RC_test_frontend`. The `cargo` stub passes `metadata` to `exec "$REAL_CARGO"`; otherwise it logs `cargo $*`, prints `stub-output cargo $*`, and exits `STUB_RC_cargo_<$1 with - as _>` if that variable is set, else `${STUB_RC_cargo:-0}`. Then `git clone -q "$root" "$clone"`, copy the current `justfile` and `scripts/` in, `cd "$clone"`, create the Phase 1 base files when they are missing, `git add -A`, commit `test base`, `base=$(git rev-parse HEAD)`. Export `root base HQ_JUST_LOG HQ_CARGO_LOG REAL_CARGO`. Every step ends in `|| { echo "FAIL: <step>"; exit 1; }`. Nothing writes outside `$tmp` before the `cd`.
+   b. `reset_case` — `git reset -q --hard "$base" && git clean -qfdx`, truncate both logs, and run `unset $(compgen -v STUB_RC_)` so every stub code is gone, including `STUB_RC_cargo_*`.
+   c. `run_hq`, `first_line`, `expect_rc`, `expect_first`, `expect_out` — as in Phase 1. `expect_no_out <id> <fixed>` is the negation of `expect_out`. `fail <id> <msg>` appends to `failed`.
+   d. `hq_finish <label>` — when `failed` is non-empty, print `FAILED: <sorted unique ids>` and exit 1; otherwise print `PASS: <label>` and exit 0.
+   — hangs on `tests/repo/test_harness_quick.sh:11-16` (real tools, tmp and trap), `:24-29` (identity env), `:42-59` (stubs), `:62-78` (clone and base), `:80-110` (`reset_case`, `run_hq` and the expect helpers), `:268-` (finish)
+2. `scripts/harness-quick.sh` — change — read the workspace package table, lazily (C1, C3, C11). Add `load_workspace` in a new `# ---- workspace` section after the delta section. On first use it runs `meta=$(cargo metadata --format-version 1 --no-deps 2>&1)`. It reaches cargo through plain `cargo` on `PATH`, so the stub passes it to the real cargo. A non-zero status means `could_not_check "cargo metadata failed"` (R2). Then `pkg_table` gets one `<dir><TAB><name>` line per package from `printf '%s' "$meta" | python3 -I -c …`. `<dir>` is the manifest directory relative to `workspace_root`, so the mapping goes by `manifest_path` (R8). A python failure also means could not check. Use a pipe, not a here-string: bash 3.2 here-strings write temp files under `TMPDIR`. python3 is already what the repo checks use to read `cargo metadata` (`tests/repo/test_cargo_workspace.sh:50-56`). It is not called for deltas without a `crates/` path, so Phase 1 deltas stay cargo-free. — hangs on `could_not_check`, scripts/harness-quick.sh:6, and the section order after the delta block, scripts/harness-quick.sh:23-41
+3. `scripts/harness-quick.sh` — change — route crate and islands paths (C1, C3, C8, C11). In `route`, add two branches after the repo-check `case` and before the unknown fallthrough. The doc rule already comes first, so `crates/dns/README.md` and `crates/web/islands/README.md` stay Markdown-only (C8, C3 neighbour).
+   - `crates/web/islands/*`: `add_reason_test_repo "$p"`, add `$p` to a new `reason_frontend` list (the reason for both `check-frontend-dist` and `test-frontend`), and add start directory `crates/web`.
+   - `crates/*/*`: dir=`crates/<second component>`; `load_workspace`. If `<dir>` is in `pkg_table`, `add_reason_test_repo "$p"` and add the dir to `start_dirs`; otherwise it is the unknown fallthrough. That keeps Phase 1's `crates/gone/src/lib.rs` unknown. `crates/loose.txt` does not match `crates/*/*` and stays unknown.
+
+   Every reason list (`reason_test_repo`, `reason_frontend`) joins its paths with `, `, so C1's `harness-quick: test-repo selected: crates/<d>/src/lib.rs` holds for a single path. Generalise `add_reason_test_repo` to an `add_reason <var> <path>` helper only if that stays shorter than two copies. — hangs on `route`, scripts/harness-quick.sh:57-82, and `add_reason_test_repo`, scripts/harness-quick.sh:49-55
+4. `scripts/harness-quick.sh` — change — work out the closure and its order (C1, C4, C5, C6). After the routing loop, if `start_dirs` is non-empty, `pkgs` is the output of a second `python3 -I -c` over `$meta`, with the start dirs as argv.
+   - Start set: the packages whose manifest directory is a start dir.
+   - Closure: add every workspace package whose `dependencies` (any `kind`: normal, dev, build) names a selected package, repeated until nothing changes. This is the rule C1's expected set uses.
+   - Order: topological, with ties in `cargo metadata` `packages` order. Repeatedly take the first package in metadata order whose selected dependencies have all been taken. A dns edit then yields `netray-dns netray-web netray`, the exact order C2 asserts (`netray` depends on `netray-web`). Plain metadata order would yield `netray-dns netray netray-web` and fail C2.
+
+   Read the result into the `pkgs` array with a `while read` loop (no `mapfile`). Remember each package's dir from `pkg_table` for the ADLC-RAN step. — hangs on the routing loop, scripts/harness-quick.sh:84-86 (runs after it), and nothing else existing
+5. `scripts/harness-quick.sh` — change — selection in the fixed run order (C1, C3, C4, C11; R12). The `else` branch keeps the global and unknown precedence. It now selects:
+   - `test-repo` (reason `reason_test_repo`)
+   - `check-frontend-dist` and `test-frontend` when `reason_frontend` is set
+   - `fmt`, `clippy` and `test` when `pkgs` is non-empty, each with the reason `packages <names joined by ", ">`
+
+   A global input or unknown path still replaces all of them with `adlc-verify`, so a dns edit together with `Cargo.lock` still runs no cargo (Phase 1 C14). — hangs on the selection block, scripts/harness-quick.sh:96-102, and `select_check`, scripts/harness-quick.sh:91
+6. `scripts/harness-quick.sh` — change — commands for the new checks (C2, C3, C6, C7, C9, C10). Extend `run_check` with:
+   - `check-frontend-dist` and `test-frontend`: `just <name> 2>&1`. A missing dist comes back as a non-zero recipe status, so it is refused, never exit 2.
+   - `fmt`: `cargo fmt --all -- --check 2>&1`.
+   - `clippy`: one `cargo clippy -p <p1> -p <p2> … --all-features -- -D warnings 2>&1` in `pkgs` order. Build the `-p` flags as an array.
+   - `test`, steps chained with `|| return`:
+     1. If the non-ip subset is non-empty, one `cargo test -p … ` over `pkgs` without `netray-ip`, in `pkgs` order. For a dns edit that is exactly `cargo test -p netray-dns -p netray-web -p netray`. With an empty subset, skip it.
+     2. If `netray-ip` is in `pkgs`, `cargo test -p netray-ip --lib`, then `cargo test -p netray-ip --features testing --test module --test module_data --test module_ua --test module_v3 --test contract_status --test evidence`, verbatim from justfile:54. C2 and C6 read that line from the justfile, so drift fails the tests. Two copies are within the rule of three.
+     3. Only after all of the above pass: for each selected package dir, `git ls-files --cached --others --exclude-standard -- '<dir>/tests/it/*.rs' '<dir>/tests/it/**/*.rs' | grep -v '/main\.rs$' | sed 's/^/ADLC-RAN /'`, which lists tracked plus untracked files (R9). Keep the `pkgs` order. Each file prints once, because git lists a path once across pathspecs.
+
+   The existing run loop already stops at the first failure, prints `harness-quick: refused: <check>` first (`clippy` for C9, `check-frontend-dist` for C3), then the selection lines and the buffered output. No `cargo test` runs after a failed clippy, and no ADLC-RAN line prints after a failed fmt or test (C2). — hangs on `run_check`, scripts/harness-quick.sh:110-116, and the run loop, scripts/harness-quick.sh:118-131
+7. `scripts/harness-quick.sh` — change — drop the Phase 1 header remark if it calls `crates/` unknown, and update the `doc_paths` comment only if it names Phase 1 alone. The comment says what the routing covers, nothing more. — hangs on scripts/harness-quick.sh:1-3, :47
+8. Verification, no production file:
+   - `git add` the new lib and the changed script. The repo checks read `git ls-files`, and `hq_setup` clones HEAD and copies only `justfile`/`scripts/`, so commit or stage before running.
+   - Run `bash tests/repo/test_harness_quick_p2_c<N>.sh` for N=1..11.
+   - Run `bash tests/repo/test_harness_quick.sh`, the protected Phase 1 test. Its `crates/gone`, `crates/loose.txt` and nested `crates/web/islands/package.json` rows now reach the new branches. Its C22 nested run calls the real `cargo metadata` with an empty `HOME`, and has to leave `HOME` and `TMPDIR` empty.
+   - Run `just adlc-verify` and read its `verified:`/`refuted:` line.
