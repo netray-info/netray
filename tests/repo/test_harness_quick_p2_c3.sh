@@ -46,6 +46,11 @@ has_line "just test-repo" "$HQ_JUST_LOG" || fail C3 "islands README.md: test-rep
 for r in check-frontend-dist test-frontend; do
     has_line "just $r" "$HQ_JUST_LOG" && fail C3 "islands README.md: just $r ran"
 done
-[ ! -s "$HQ_CARGO_LOG" ] || fail C3 "islands README.md: cargo ran: $(cat "$HQ_CARGO_LOG")"
+# R11: the parent needle crates/web/islands is named by crates/web/tests/it/stream_wire.rs, so
+# the reader scan runs that module; no closure fmt, clippy or package-wide test runs.
+grep -q -- '^cargo test -p netray-web --test it .*stream_wire::' "$HQ_CARGO_LOG" \
+    || fail C3 "islands README.md: no reader-scan stream_wire:: run: $(cat "$HQ_CARGO_LOG")"
+grep -v -- '^cargo test -p netray-web --test it ' "$HQ_CARGO_LOG" | grep -q . \
+    && fail C3 "islands README.md: cargo ran beyond the reader scan: $(cat "$HQ_CARGO_LOG")"
 
 hq_finish "harness-quick phase 2 C3 (islands selection)"
