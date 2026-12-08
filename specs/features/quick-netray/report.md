@@ -121,3 +121,62 @@ harness-quick: test selected: packages netray-web, netray
 [cargo test -p netray-web -p netray]
 exit=0
 ```
+
+## Phase 3 — Markdown reader scan
+
+### Criteria
+
+| id | criterion | status | test file |
+|---|---|---|---|
+| C1 | R11: for each doc path the needles are the path and its parent dir when that has at least two components; every crates/*/tests/**.rs containing a needle selects one target (tests/<stem>.rs as --test <stem>, tests/it/<module> as --test it <module>::, tests/it/common or main.rs as --test it), with required-features plus testing when declared; a target whose package is already selected under R8 is not run again | green | tests/repo/test_harness_quick_p3_c1.sh |
+| C2 | S: specs/sdd/v2.md edited: cargo test -p netray-web --test it openapi_sdd:: and --test it api_dns_document:: run besides just test-repo | green | tests/repo/test_harness_quick_p3_c2.sh |
+| C3 | S: specs/rules/workflow-rules.md edited, named by no test: only just test-repo runs | green | tests/repo/test_harness_quick_p3_c3.sh |
+| C4 | S: root README.md edited: needle is README.md alone, no parent needle (.) scanned | green | tests/repo/test_harness_quick_p3_c4.sh |
+| C5 | S: specs/sdd/v2.md and crates/web/src/lib.rs edited: netray-web tests run once in the closure run, no separate --test it openapi_sdd:: run | green | tests/repo/test_harness_quick_p3_c5.sh |
+| C6 | S: only crates/email/README.md edited, parent named in crates/email/tests/it/contract_golden.rs: cargo test -p netray-email --test it --features testing contract_golden:: runs | green | tests/repo/test_harness_quick_p3_c6.sh |
+| C7 | S: doc path named by a tests/<stem>.rs target with required-features testing: runs as cargo test -p <package> --test <stem> --features testing | green | tests/repo/test_harness_quick_p3_c7.sh |
+
+### Runs
+
+| group | coder runs | green by | tokens | seconds |
+|---|---|---|---|---|
+| G1 | 2 | sonnet | 41276 | 350 |
+
+Two protected tests changed beside the code: `tests/repo/test_harness_quick_p2_c3.sh` (`70acaf0e`), whose islands README case now expects the reader-scan run of `stream_wire::` (R11: `crates/web/tests/it/stream_wire.rs` names `crates/web/islands`), and `tests/repo/test_harness_quick_p3_c1.sh` (`c75b45ee`), whose module filter regex now accepts `--features` before the filter, the order scenario C6 pins. The coder stopped after two runs on that contradiction; the orchestrator's run after the C1 fix is green.
+
+Decision (agent, `quick-netray/triage-7`): a test-file hit that maps to no cargo test target exits 2 (could not check); R11 is silent on it.
+
+### Reader
+
+none: review reads this range
+
+### Behavioural verification
+
+The worktree's `scripts/harness-quick.sh` in a throwaway clone, `just` and `cargo` as echo stubs (`cargo metadata` real), `ADLC-RAN` lines filtered:
+
+```
+$ just harness-quick <base>   # delta: specs/sdd/v2.md
+harness-quick: test-repo selected: specs/sdd/v2.md
+harness-quick: test selected: reader scan crates/web/tests/it/api_dns_document.rs
+harness-quick: test selected: reader scan crates/web/tests/it/openapi_sdd.rs
+[just test-repo]
+[cargo test -p netray-web --test it api_dns_document::]
+[cargo test -p netray-web --test it openapi_sdd::]
+exit=0
+$ just harness-quick <base>   # delta: crates/email/README.md
+harness-quick: test-repo selected: crates/email/README.md
+harness-quick: test selected: reader scan crates/common/tests/fetch_guards.rs
+harness-quick: test selected: reader scan crates/email/tests/contract_status.rs
+harness-quick: test selected: reader scan crates/email/tests/it/contract_golden.rs
+harness-quick: test selected: reader scan crates/web/tests/it/contract_beacon.rs
+[just test-repo]
+[cargo test -p netray-common --test fetch_guards --features fetch]
+[cargo test -p netray-email --test contract_status --features testing]
+[cargo test -p netray-email --test it --features testing contract_golden::]
+[cargo test -p netray-web --test it contract_beacon::]
+exit=0
+$ just harness-quick <base>   # delta: specs/rules/workflow-rules.md
+harness-quick: test-repo selected: specs/rules/workflow-rules.md
+[just test-repo]
+exit=0
+```

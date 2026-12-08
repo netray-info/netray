@@ -63,7 +63,7 @@ reason_test_repo=""
 reason_frontend=""
 start_dirs=()
 crate_paths=()
-doc_paths=() # Phase 3 reader-scan input, unused until then
+doc_paths=() # reader-scan input: the Markdown, spec and docs paths of the delta
 
 add_reason() { # add_reason <variable> <path>
     if [ -z "${!1}" ]; then
@@ -168,11 +168,96 @@ for n in order:
     done < <(printf '%s\n' "$closure")
 fi
 
+# ---- reader scan: tests that name a changed document ---------------------------------------
+scan_args=()
+scan_reasons=()
+if [ -z "$first_global" ] && [ -z "$first_unknown" ] && [ "${#doc_paths[@]}" -gt 0 ]; then
+    needles=()
+    for p in "${doc_paths[@]}"; do
+        needles+=(-e "$p")
+        case "$p" in
+            */*)
+                par=${p%/*}
+                case "$par" in */*) needles+=(-e "$par") ;; esac
+                ;;
+        esac
+    done
+    shopt -s nullglob
+    scan_dirs=(crates/*/tests)
+    shopt -u nullglob
+    hits=()
+    if [ "${#scan_dirs[@]}" -gt 0 ]; then
+        hit_out=$(grep -rlF --include='*.rs' "${needles[@]}" -- "${scan_dirs[@]}" 2>/dev/null)
+        hit_rc=$?
+        [ "$hit_rc" -le 1 ] || could_not_check "reader scan failed"
+        hit_out=$(printf '%s\n' "$hit_out" | LC_ALL=C sort)
+        while IFS= read -r h; do
+            [ -z "$h" ] || hits+=("$h")
+        done < <(printf '%s\n' "$hit_out")
+    fi
+    if [ "${#hits[@]}" -gt 0 ]; then
+        load_workspace
+        targets=$(printf '%s' "$meta" | python3 -I -c '
+import json, os, sys
+m = json.load(sys.stdin)
+root = m["workspace_root"]
+for hit in sys.argv[1:]:
+    found = None
+    for p in m["packages"]:
+        d = os.path.relpath(os.path.dirname(p["manifest_path"]), root)
+        if not hit.startswith(d + "/tests/"):
+            continue
+        rel = hit[len(d) + 7:]
+        filt = ""
+        if rel.startswith("it/"):
+            src = d + "/tests/it/main.rs"
+            second = rel[3:].split("/")[0]
+            if second not in ("main.rs", "common"):
+                filt = (second[:-3] if second.endswith(".rs") else second) + "::"
+        elif "/" not in rel:
+            src = hit
+        else:
+            continue
+        for t in p["targets"]:
+            if "test" in t["kind"] and os.path.relpath(t["src_path"], root) == src:
+                feats = list(t.get("required-features") or [])
+                if "testing" in p["features"] and "testing" not in feats:
+                    feats.append("testing")
+                found = "|".join([p["name"], t["name"], ",".join(feats), filt, hit])
+        break
+    if found is None:
+        sys.exit(1)
+    print(found)
+' "${hits[@]}") || could_not_check "reader scan: a hit maps to no test target"
+        while IFS='|' read -r tpkg ttarget tfeat tfilter thit; do
+            [ -n "$tpkg" ] || continue
+            in_closure=0
+            for p in ${pkgs[@]+"${pkgs[@]}"}; do
+                [ "$p" != "$tpkg" ] || in_closure=1
+            done
+            [ "$in_closure" -eq 0 ] || continue
+            targ="-p $tpkg --test $ttarget"
+            [ -z "$tfeat" ] || targ="$targ --features $tfeat"
+            [ -z "$tfilter" ] || targ="$targ $tfilter"
+            found_at=-1
+            for i in ${scan_args[@]+"${!scan_args[@]}"}; do
+                [ "${scan_args[$i]}" != "$targ" ] || found_at=$i
+            done
+            if [ "$found_at" -ge 0 ]; then
+                scan_reasons[$found_at]="${scan_reasons[$found_at]}, $thit"
+            else
+                scan_args+=("$targ")
+                scan_reasons+=("$thit")
+            fi
+        done < <(printf '%s\n' "$targets")
+    fi
+fi
+
 # ---- selection ----------------------------------------------------------------------------
 selected=()
 lines=""
-select_check() { # select_check <check> <reason>
-    selected+=("$1")
+select_check() { # select_check <check> <reason> [<run id>]
+    selected+=("${3:-$1}")
     lines="${lines}harness-quick: $1 selected: $2"$'\n'
 }
 
@@ -192,6 +277,9 @@ else
             select_check "$c" "packages ${names#, }"
         done
     fi
+    for i in ${scan_args[@]+"${!scan_args[@]}"}; do
+        select_check test "reader scan ${scan_reasons[$i]}" "test:$i"
+    done
 fi
 
 if [ "${#selected[@]}" -eq 0 ]; then
@@ -235,6 +323,11 @@ run_check() { # run_check <check>: output on stdout, status returned
             cargo clippy "${flags[@]}" --all-features -- -D warnings 2>&1
             ;;
         test) run_tests 2>&1 ;;
+        test:*)
+            local arr=()
+            read -ra arr < <(printf '%s' "${scan_args[${1#test:}]}")
+            cargo test "${arr[@]}" 2>&1
+            ;;
         *) echo "harness-quick: no command for $1"; return 2 ;;
     esac
 }
@@ -245,7 +338,7 @@ for check in "${selected[@]}"; do
     rc=$?
     out="${out}${res}"$'\n'
     if [ "$rc" -ne 0 ]; then
-        echo "harness-quick: refused: $check"
+        echo "harness-quick: refused: ${check%%:*}"
         printf '%s' "$lines"
         printf '%s' "$out"
         exit 1
