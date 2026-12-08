@@ -35,6 +35,7 @@ All verbs live in the root `justfile` (`just --list`); no crate has its own `jus
 - `just adlc-verify` is the gate (offline, no browser); `just check` adds the full Rust suite.
 - Read `adlc verify`'s `verified:`/`refuted:` line; piped into `tail`, a refuted gate looks green.
 - Write no file into the worktree while `adlc verify` runs: `cargo fmt --check` reads untracked files.
+- `just harness-quick <base>` runs only what `scripts/harness-quick.sh` routes the delta to: a test reading a file outside its crate's closure needs a route there.
 - `adlc verify` runs no tamper check: after a rename or move of protected tests, run `adlc check` and add one `ADLC-Test-Change` per listed file.
 - `adlc feature start` branches from `origin/main`: with unpushed commits on `main`, fast-forward the branch first.
 - Never edit another feature's `specs/features/<name>/` on a feature branch; supersede old decisions in the new spec's decision log.

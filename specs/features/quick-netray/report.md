@@ -180,3 +180,8 @@ harness-quick: test-repo selected: specs/rules/workflow-rules.md
 [just test-repo]
 exit=0
 ```
+
+### Checks to build
+
+- A `tests/repo/*.sh` under `set -o pipefail` that pipes into `grep -q` (SIGPIPE flake, `tests/repo/test_spectrum_module.sh:105`): a repo check `tests/repo/test_no_pipefail_grep_q.sh`.
+- A `tests/repo/*.sh` that writes to a literal `/tmp/` path instead of its `mktemp -d` (`tests/repo/test_harness_quick_p3_c1.sh:18`): a repo check `tests/repo/test_no_literal_tmp.sh`.

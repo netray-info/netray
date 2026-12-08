@@ -1,7 +1,8 @@
 # Spec: quick-netray — a harness-quick recipe for netray
 
-Status: Ready for Implementation
+Status: Done
 Created: 2026-12-08
+Finished: 2026-12-08
 
 ## Goal
 
