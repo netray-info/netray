@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- maxminddb 0.34 closes RUSTSEC-2026-0712.
+
+### Changed
+
+- `deny.toml` ignores RUSTSEC-2026-0543 (chrono is unmaintained, no known vulnerability) until 2027-03-31; `tests/repo/test_advisories.sh` requires the date.
+
 ## [0.31.3] - 2026-12-29
 
 ### Security

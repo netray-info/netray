@@ -8,7 +8,7 @@
 #   7. every hickory-proto and hickory-net package in Cargo.lock is >= 0.26.1
 #   8. Cargo.lock has no rustybuzz or ttf-parser package (resvg/usvg 0.48, fontdb 0.24)
 #   6. the comment check can fail: it is run over a fixture with one uncommented ID
-#   9. the RUSTSEC-2026-0459 comment carries an `Expires: YYYY-MM-DD` date (format only,
+#   9. the RUSTSEC-2026-0459 and RUSTSEC-2026-0543 comments carry an `Expires: YYYY-MM-DD` date (format only,
 #      no calendar check, no clock); fixtures cover a missing date (fails), a past date
 #      (passes) and the other IDs needing none
 #
@@ -17,7 +17,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
-EXPECTED_IGNORES="RUSTSEC-2024-0436 RUSTSEC-2026-0459 RUSTSEC-2026-0374 RUSTSEC-2024-0449"
+EXPECTED_IGNORES="RUSTSEC-2024-0436 RUSTSEC-2026-0459 RUSTSEC-2026-0374 RUSTSEC-2024-0449 RUSTSEC-2026-0543"
 
 fails=0
 fail() { echo "FAIL: $1"; fails=1; }
@@ -79,6 +79,11 @@ check_ignores() {
       RUSTSEC-2024-0449)
         echo "$comment" | grep -qi 'uaparser' && echo "$comment" | grep -qi 'serde_yaml' \
           || { echo "FAIL: $file: $id comment must mention uaparser and serde_yaml"; rc=1; } ;;
+      RUSTSEC-2026-0543)
+        echo "$comment" | grep -qi 'mhost' \
+          || { echo "FAIL: $file: $id comment must mention mhost"; rc=1; }
+        echo "$comment" | grep -qE 'Expires: [0-9]{4}-[0-9]{2}-[0-9]{2}' \
+          || { echo "FAIL: $file: $id comment needs an Expires: YYYY-MM-DD date"; rc=1; } ;;
     esac
   done <<< "$parsed"
   return $rc
@@ -198,7 +203,7 @@ if [ "$frc" -eq 0 ] || ! echo "$out" | grep -q 'RUSTSEC-2026-0459'; then
   echo "$out"
 fi
 
-# C11: four IDs with correct keywords pass.
+# C11: five IDs with correct keywords pass.
 fixture=tests/repo/fixtures/advisories/deny-all-correct.toml
 out=$(check_ignores "$fixture" "$EXPECTED_IGNORES" 2>&1) \
   || { fail "the keyword check rejected the correct fixture $fixture"; echo "$out"; }
@@ -217,7 +222,15 @@ out=$(check_ignores "$fixture" "$EXPECTED_IGNORES" 2>&1) \
   || { fail "the Expires check rejected the past-dated fixture $fixture"; echo "$out"; }
 
 # C7: deny-all-correct.toml (C11 above) passes although its other three IDs carry no
-# Expires, so only RUSTSEC-2026-0459 needs one.
+# Expires, so only RUSTSEC-2026-0459 and RUSTSEC-2026-0543 need one.
+
+# A RUSTSEC-2026-0543 comment without an Expires date must fail and name the ID.
+fixture=tests/repo/fixtures/advisories/deny-0543-no-expires.toml
+out=$(check_ignores "$fixture" "$EXPECTED_IGNORES" 2>&1); frc=$?
+if [ "$frc" -eq 0 ] || ! echo "$out" | grep -q 'RUSTSEC-2026-0543 comment needs an Expires'; then
+  fail "the Expires check did not reject the 0543 comment without a date in $fixture"
+  echo "$out"
+fi
 
 # C7: rustls 0.23.45 must fail and be named.
 fixture=tests/repo/fixtures/advisories/lock-rustls-old.lock

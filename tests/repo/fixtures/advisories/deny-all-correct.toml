@@ -1,4 +1,4 @@
-# Fixture for test_advisories.sh: four IDs, each comment names its dependency path.
+# Fixture for test_advisories.sh: five IDs, each comment names its dependency path.
 [advisories]
 ignore = [
     # utoipa pulls an unmaintained crate.
@@ -13,4 +13,8 @@ ignore = [
 
     # uaparser depends on the unmaintained serde_yaml.
     "RUSTSEC-2024-0449",
+
+    # chrono is unmaintained; it also arrives via mhost.
+    # Expires: 2027-03-31 (replace it by then).
+    "RUSTSEC-2026-0543",
 ]
