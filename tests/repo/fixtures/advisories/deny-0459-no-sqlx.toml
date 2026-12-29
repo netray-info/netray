@@ -1,4 +1,4 @@
-# Fixture for test_advisories.sh: four IDs each with a comment, but the
+# Fixture for test_advisories.sh: five IDs each with a comment, but the
 # RUSTSEC-2026-0459 comment does not name its dependency path.
 [advisories]
 ignore = [
@@ -14,4 +14,8 @@ ignore = [
 
     # uaparser depends on the unmaintained serde_yaml.
     "RUSTSEC-2024-0449",
+
+    # chrono is unmaintained; it also arrives via mhost.
+    # Expires: 2027-03-31 (replace it by then).
+    "RUSTSEC-2026-0543",
 ]

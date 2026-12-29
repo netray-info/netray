@@ -40,6 +40,12 @@ ignore = [
     # regexes.yaml at startup, and via serde_yaml_ng (netray-ip's serde_yaml),
     # which serializes only netray's own response values.
     "RUSTSEC-2024-0449",
+
+    # chrono is unmaintained, with no known vulnerability and no patched release.
+    # netray-dns, netray-http and netray-tls use it directly, and it arrives via
+    # mhost, so replacing it means changing both repositories.
+    # Expires: 2027-03-31 (replace chrono here and in mhost by then).
+    "RUSTSEC-2026-0543",
 ]
 
 [sources]

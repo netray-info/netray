@@ -1120,7 +1120,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2414,12 +2414,11 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "maxminddb"
-version = "0.27.3"
+version = "0.34.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "76371bd37ce742f8954daabd0fde7f1594ee43ac2200e20c003ba5c3d65e2192"
+checksum = "50e2112ecc37812c977be0f9312bd570335b8b933497d2d6a1f35e51ffd63f0c"
 dependencies = [
  "ipnetwork",
- "log",
  "memchr",
  "serde",
  "thiserror 2.0.21",
@@ -2618,7 +2617,7 @@ checksum = "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b"
 
 [[package]]
 name = "netray"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "anyhow",
  "axum",
@@ -2647,7 +2646,7 @@ dependencies = [
 
 [[package]]
 name = "netray-common"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "async-trait",
  "axum",
@@ -2684,7 +2683,7 @@ dependencies = [
 
 [[package]]
 name = "netray-dns"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "axum",
  "chrono",
@@ -2719,7 +2718,7 @@ dependencies = [
 
 [[package]]
 name = "netray-email"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2751,7 +2750,7 @@ dependencies = [
 
 [[package]]
 name = "netray-engine"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "futures",
  "netray-model",
@@ -2766,7 +2765,7 @@ dependencies = [
 
 [[package]]
 name = "netray-http"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "axum",
  "chrono",
@@ -2790,7 +2789,7 @@ dependencies = [
 
 [[package]]
 name = "netray-ip"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "arc-swap",
  "axum",
@@ -2821,7 +2820,7 @@ dependencies = [
 
 [[package]]
 name = "netray-model"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -2831,7 +2830,7 @@ dependencies = [
 
 [[package]]
 name = "netray-store"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "metrics",
  "metrics-util",
@@ -2846,7 +2845,7 @@ dependencies = [
 
 [[package]]
 name = "netray-tls"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "arc-swap",
  "axum",
@@ -2885,7 +2884,7 @@ dependencies = [
 
 [[package]]
 name = "netray-web"
-version = "0.31.3"
+version = "0.31.4"
 dependencies = [
  "askama",
  "axum",
@@ -2956,7 +2955,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3614,7 +3613,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4065,7 +4064,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4124,7 +4123,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4864,10 +4863,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5776,7 +5775,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

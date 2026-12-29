@@ -22,7 +22,7 @@ netray-common = { workspace = true, features = ["schema", "enrichment"] }
 ip_network = { workspace = true }
 ip_network_table = "0.2"
 lru = "0.18"
-maxminddb = "0.27"
+maxminddb = "0.34"
 regex = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
