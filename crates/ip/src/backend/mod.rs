@@ -138,11 +138,11 @@ impl GeoIpCityDb {
     }
 
     pub fn build_epoch(&self) -> u64 {
-        self.0.metadata.build_epoch
+        self.0.metadata().build_epoch
     }
 
     pub fn node_count(&self) -> u32 {
-        self.0.metadata.node_count
+        self.0.metadata().node_count
     }
 }
 
@@ -163,7 +163,7 @@ impl GeoIpAsnDb {
     }
 
     pub fn node_count(&self) -> u32 {
-        self.0.metadata.node_count
+        self.0.metadata().node_count
     }
 }
 
