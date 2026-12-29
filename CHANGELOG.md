@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- url 2.5.9 and serde_json 1.0.157 close RUSTSEC-2026-0592, -0649, -0650 and -0659.
+
 ## [0.31.2] - 2026-11-14
 
 ### Fixed
